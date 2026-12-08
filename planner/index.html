@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spieleplaner · Godot Master Engine</title>
+<style>
+  :root {
+    --bg: #0d1016; --bg2: #141922; --panel: #1a202b; --line: #273040; --line2: #354156;
+    --text: #e8ecf2; --muted: #8b97a8; --dim: #5d6879;
+    --accent: #f0a43a; --accent2: #4fd1c5; --danger: #f2665a; --ok: #5ecb7a; --violet: #9b8cff;
+    --r: 12px;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); }
+  body { min-height: 100vh; }
+  body { background-image: radial-gradient(1200px 500px at 80% -10%, #1d2a3a 0%, transparent 60%),
+         linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+         background-size: auto, 48px 48px, 48px 48px; background-attachment: fixed; }
+  body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(13,16,22,.55), rgba(13,16,22,.94) 40%); pointer-events: none; z-index: -1; }
+  a { color: var(--accent2); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: rgba(13,16,22,.8); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1400px; margin: 0 auto; padding: 14px 24px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+  .logo .cube { width: 26px; height: 26px; background: var(--accent); border-radius: 6px; box-shadow: 4px 4px 0 var(--accent2); }
+  .logo small { display: block; font: 500 11px var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .search { flex: 1; min-width: 200px; max-width: 420px; margin-left: auto; background: var(--bg2); border: 1px solid var(--line2); border-radius: 999px; padding: 8px 16px; outline: none; }
+  .search:focus { border-color: var(--accent); }
+  .stats { font: 12px var(--mono); color: var(--muted); }
+
+  .filters { max-width: 1400px; margin: 0 auto; padding: 8px 24px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { border: 1px solid var(--line2); background: transparent; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .chip:hover { color: var(--text); }
+  .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .sep { width: 1px; height: 20px; background: var(--line2); margin: 0 6px; }
+  select { background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 10px; }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 18px 24px 80px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 16px; cursor: pointer; transition: transform .15s, border-color .15s; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+  .card:hover { transform: translateY(-3px); border-color: var(--line2); }
+  .card .stripe { position: absolute; inset: 0 0 auto 0; height: 4px; display: flex; }
+  .card .stripe i { flex: 1; }
+  .card h3 { margin: 4px 0 0; font-size: 21px; letter-spacing: -.01em; }
+  .card .tag { color: var(--muted); font-size: 14px; margin: 0; }
+  .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font: 600 11px var(--mono); padding: 3px 8px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--line2); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .pill.pc { color: var(--accent2); border-color: #2c5b58; }
+  .pill.mobile { color: var(--violet); border-color: #4a4380; }
+  .pill.konsole { color: var(--accent); border-color: #6b4c22; }
+  .scores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: auto; }
+  .sc { font: 10px var(--mono); color: var(--dim); text-transform: uppercase; }
+  .sc b { display: block; font-size: 15px; color: var(--text); }
+  .sc .m { height: 3px; background: var(--line); border-radius: 2px; margin-top: 3px; }
+  .sc .m i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+  .status { position: absolute; top: 14px; right: 14px; font: 600 10px var(--mono); text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }
+  .st-neu { background: #22303f; color: #9fc1e6; }
+  .st-favorit { background: #3d2f12; color: var(--accent); }
+  .st-ausgewählt { background: #133a2a; color: var(--ok); }
+  .st-in-arbeit { background: #2b2350; color: var(--violet); }
+  .st-verworfen { background: #351c1c; color: var(--danger); }
+  .star { position: absolute; bottom: 14px; right: 14px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--dim); }
+  .star.on { color: var(--accent); }
+  .overall { font: 700 12px var(--mono); color: var(--accent); }
+
+  .empty { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .empty code { background: var(--panel); padding: 2px 8px; border-radius: 6px; color: var(--accent); }
+
+  /* Detail */
+  .detail { position: fixed; inset: 0; z-index: 50; background: rgba(5,7,10,.75); display: none; }
+  .detail.open { display: block; }
+  .sheet { position: absolute; inset: 24px; background: var(--bg); border: 1px solid var(--line2); border-radius: 16px; display: grid; grid-template-columns: 210px 1fr 320px; overflow: hidden; }
+  .nav { border-right: 1px solid var(--line); padding: 20px 12px; overflow: auto; background: var(--bg2); }
+  .nav button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 12px; border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .nav button:hover { color: var(--text); background: var(--panel); }
+  .nav button.on { color: var(--bg); background: var(--accent); font-weight: 600; }
+  .content { overflow: auto; padding: 28px 36px 60px; scroll-behavior: smooth; }
+  .hero h1 { font-size: 40px; margin: 0; letter-spacing: -.02em; line-height: 1.1; }
+  .hero .tagline { font-size: 18px; color: var(--muted); margin: 8px 0 16px; }
+  section.block { margin: 34px 0 0; }
+  section.block > h2 { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  section.block > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .kv div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .kv span { display: block; font: 10px var(--mono); text-transform: uppercase; color: var(--dim); letter-spacing: .06em; }
+  p.lead { font-size: 16px; max-width: 75ch; }
+  .loop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; counter-reset: s; }
+  .loop div { background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 8px 12px; counter-increment: s; font-size: 14px; }
+  .loop div::before { content: counter(s); font: 700 11px var(--mono); color: var(--bg); background: var(--accent2); border-radius: 4px; padding: 1px 6px; margin-right: 8px; }
+  .loop .arr { color: var(--dim); background: none; border: 0; padding: 0; }
+  .loop .arr::before { content: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 11px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .prio { font: 700 10px var(--mono); padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+  .prio-muss { background: #3a1e1c; color: var(--danger); } .prio-soll { background: #3d2f12; color: var(--accent); } .prio-kann { background: #1f2d3a; color: #9fc1e6; }
+  ul.clean { margin: 0; padding-left: 18px; } ul.clean li { margin: 3px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .box h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  .hudmock { position: relative; aspect-ratio: 16/9; max-width: 760px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line2);
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14px; gap: 8px; }
+  .hudmock .zone { display: flex; flex-direction: column; gap: 6px; }
+  .z-top-left { align-items: flex-start; justify-content: flex-start; } .z-top-center { align-items: center; justify-content: flex-start; } .z-top-right { align-items: flex-end; justify-content: flex-start; }
+  .z-center-left { align-items: flex-start; justify-content: center; } .z-center { align-items: center; justify-content: center; } .z-center-right { align-items: flex-end; justify-content: center; }
+  .z-bottom-left { align-items: flex-start; justify-content: flex-end; } .z-bottom-center { align-items: center; justify-content: flex-end; } .z-bottom-right { align-items: flex-end; justify-content: flex-end; }
+  .hudel { background: rgba(10,12,16,.72); border: 1px solid rgba(255,255,255,.22); border-radius: 6px; padding: 4px 8px; font: 600 11px var(--mono); color: #fff; max-width: 100%; cursor: help; }
+  .palette { display: flex; gap: 0; border-radius: 10px; overflow: hidden; height: 64px; max-width: 760px; }
+  .palette div { flex: 1; display: flex; align-items: flex-end; padding: 6px; font: 10px var(--mono); color: rgba(255,255,255,.85); text-shadow: 0 1px 2px #000; }
+  .road { display: flex; gap: 4px; margin-bottom: 14px; }
+  .road div { height: 10px; border-radius: 3px; }
+  .ms { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .ms b { font-size: 14px; } .ms small { display: block; color: var(--dim); font: 11px var(--mono); }
+
+  .side { border-left: 1px solid var(--line); padding: 20px; overflow: auto; background: var(--bg2); display: flex; flex-direction: column; gap: 14px; }
+  .side h3 { margin: 0; font-size: 15px; }
+  .side p.hint { margin: 0; color: var(--muted); font-size: 13px; }
+  textarea { width: 100%; min-height: 200px; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; padding: 12px; resize: vertical; outline: none; font-size: 14px; }
+  textarea:focus { border-color: var(--accent); }
+  .btn { width: 100%; border: 0; border-radius: 10px; padding: 11px 14px; font-weight: 700; cursor: pointer; text-align: left; }
+  .btn small { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
+  .btn.primary { background: var(--accent); color: #1b1203; }
+  .btn.second { background: var(--panel); border: 1px solid var(--line2); }
+  .btn:hover { filter: brightness(1.08); }
+  .close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line2); background: var(--panel); cursor: pointer; font-size: 16px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 10px; font-weight: 600; z-index: 100; transition: transform .25s; max-width: 90vw; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .muted { color: var(--muted); }
+
+  @media (max-width: 1100px) {
+    .sheet { grid-template-columns: 1fr; inset: 0; border-radius: 0; overflow: auto; display: block; }
+    .nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px; position: sticky; top: 0; z-index: 1; }
+    .nav button { white-space: nowrap; width: auto; }
+    .content { overflow: visible; padding: 22px 18px; }
+    .side { border-left: 0; border-top: 1px solid var(--line); }
+    .two { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><div class="cube"></div><div>Spieleplaner<small>Godot Master Engine</small></div></div>
+    <span class="stats" id="stats"></span>
+    <input class="search" id="q" placeholder="Suchen: Titel, Genre, Mechanik …">
+  </div>
+  <div class="filters" id="filters"></div>
+</header>
+
+<main><div class="grid" id="grid"></div></main>
+
+<div class="detail" id="detail"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="data/ideas.js"></script>
+<script>
+(() => {
+  const IDEAS = (window.GAME_IDEAS || []).filter(Boolean);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('gme:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('gme:' + k, JSON.stringify(v)); } catch {} }
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const arr = a => Array.isArray(a) ? a : [];
+  const SCORE_LABELS = { fun: 'Spaß', originality: 'Neu', market: 'Markt', feasibility: 'Machbar', visual_wow: 'Wow' };
+  const STATUSES = ['neu', 'favorit', 'ausgewählt', 'in-arbeit', 'verworfen'];
+
+  const state = { q: '', platform: 'Alle', status: 'Alle', sort: 'score' };
+  const statusOf = i => LS.get('status:' + i.id, i.status || 'neu');
+  const overall = i => { const s = i.scores || {}; const v = Object.values(s).filter(n => typeof n === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+
+  function filters() {
+    const plats = ['Alle', 'PC', 'Mobile', 'Konsole'];
+    const sts = ['Alle', ...STATUSES];
+    document.getElementById('filters').innerHTML =
+      plats.map(p => `<button class="chip ${state.platform === p ? 'on' : ''}" data-p="${p}">${p}</button>`).join('') +
+      '<span class="sep"></span>' +
+      sts.map(s => `<button class="chip ${state.status === s ? 'on' : ''}" data-s="${s}">${s}</button>`).join('') +
+      `<span class="sep"></span><select id="sort">
+        <option value="score">Sortieren: Gesamtwertung</option><option value="feasibility">Machbarkeit</option>
+        <option value="fun">Spaß</option><option value="new">Neueste</option><option value="scope">Kleinster Umfang</option></select>`;
+    document.getElementById('sort').value = state.sort;
+  }
+
+  function list() {
+    const q = state.q.toLowerCase();
+    const scopeRank = { S: 1, M: 2, L: 3, XL: 4 };
+    let items = IDEAS.filter(i => {
+      if (state.platform !== 'Alle' && !arr(i.platforms).includes(state.platform)) return false;
+      if (state.status !== 'Alle' && statusOf(i) !== state.status) return false;
+      if (q && !JSON.stringify(i).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const by = {
+      score: (a, b) => overall(b) - overall(a),
+      feasibility: (a, b) => (b.scores?.feasibility || 0) - (a.scores?.feasibility || 0),
+      fun: (a, b) => (b.scores?.fun || 0) - (a.scores?.fun || 0),
+      new: (a, b) => String(b.created || '').localeCompare(String(a.created || '')),
+      scope: (a, b) => (scopeRank[a.scope] || 9) - (scopeRank[b.scope] || 9),
+    };
+    return items.sort(by[state.sort]);
+  }
+
+  function card(i) {
+    const st = statusOf(i);
+    const fav = LS.get('fav:' + i.id, false);
+    const pal = arr(i.visuals?.color_palette).slice(0, 6);
+    return `<article class="card" data-id="${esc(i.id)}">
+      <div class="stripe">${(pal.length ? pal : ['#f0a43a', '#4fd1c5']).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</div>
+      <span class="status st-${esc(st)}">${esc(st)}</span>
+      <div class="meta">${arr(i.platforms).map(p => `<span class="pill ${esc(p.toLowerCase())}">${esc(p)}</span>`).join('')}
+        <span class="pill">Umfang ${esc(i.scope || '?')}</span><span class="pill">${esc(i.camera || '')}</span></div>
+      <h3>${esc(i.title)}</h3>
+      <p class="tag">${esc(i.tagline)}</p>
+      <div class="muted" style="font-size:13px">${esc(i.genre)} · ${esc(i.players || '')}</div>
+      <div class="scores">${Object.entries(SCORE_LABELS).map(([k, l]) => {
+        const v = i.scores?.[k] ?? 0;
+        return `<div class="sc">${l}<b>${v}</b><div class="m"><i style="width:${v * 10}%"></i></div></div>`;
+      }).join('')}</div>
+      <div class="overall">Ø ${overall(i).toFixed(1)}${i.estimated_weeks ? ` · ca. ${esc(i.estimated_weeks)} Wochen` : ''}</div>
+      <button class="star ${fav ? 'on' : ''}" data-star="${esc(i.id)}" title="Merken">★</button>
+    </article>`;
+  }
+
+  function render() {
+    const items = list();
+    document.getElementById('stats').textContent =
+      `${IDEAS.length} Ideen · ${items.length} sichtbar` + (window.PLANNER_BUILT ? ` · Stand ${window.PLANNER_BUILT}` : '');
+    const grid = document.getElementById('grid');
+    if (!IDEAS.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>Noch keine Spielideen</h2>
+        <p>Starte <code>start.bat</code> → <b>[1] Spieleplaner</b> oder tippe in Claude Code <code>/game-planner</code>.</p></div>`;
+      return;
+    }
+    grid.innerHTML = items.length ? items.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Keine Treffer für diesen Filter.</div>';
+  }
+
+  // ---------- Detail ----------
+  const SECTIONS = [
+    ['ueberblick', 'Überblick'], ['recherche', 'Recherche'], ['gameplay', 'Gameplay'], ['gegner', 'Gegner & KI'],
+    ['steuerung', 'Steuerung'], ['hud', 'HUD & Menüs'], ['grafik', 'Licht & Grafik'], ['audio', 'Audio'],
+    ['welt', 'Welt & Level'], ['technik', 'Technik'], ['assets', 'Assets'], ['roadmap', 'Roadmap'], ['risiken', 'Risiken & Fragen'], ['review', 'Bewertung']
+  ];
+
+  const table = (rows, cols) => rows.length ? `<table><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>${rows.map(r =>
+    `<tr>${cols.map(c => `<td>${c[2] ? c[2](r[c[0]], r) : esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="muted">–</p>';
+  const ul = a => arr(a).length ? `<ul class="clean">${arr(a).map(x => `<li>${esc(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('')}</ul>` : '<p class="muted">–</p>';
+
+  function detailHTML(i) {
+    const g = i.gameplay || {}, v = i.visuals || {}, l = v.lighting || {}, h = i.hud || {}, t = i.tech || {}, w = i.world || {}, a = i.audio || {}, r = i.research || {}, c = i.controls || {};
+    const pal = arr(v.color_palette);
+    const zones = ['top-left', 'top-center', 'top-right', 'center-left', 'center', 'center-right', 'bottom-left', 'bottom-center', 'bottom-right'];
+    const bg = pal.length >= 2 ? `linear-gradient(160deg, ${pal[1]}, ${pal[0]})` : 'linear-gradient(160deg,#2b3a4a,#14181f)';
+    const totalWeeks = arr(i.roadmap).reduce((s, m) => s + (Number(m.weeks) || 0), 0) || 1;
+    const roadColors = ['var(--accent)', 'var(--accent2)', 'var(--violet)', 'var(--ok)', 'var(--danger)', '#9fc1e6'];
+    const sec = (id, title, body) => `<section class="block" id="s-${id}"><h2>${title}</h2>${body}</section>`;
+
+    return `
+    <div class="hero" id="s-ueberblick">
+      <div class="meta" style="margin-bottom:10px">${arr(i.platforms).map(p => `<span class="pill ${esc(p.toLowerCase())}">${esc(p)}</span>`).join('')}
+        <span class="pill">Umfang ${esc(i.scope)}</span><span class="pill">${esc(i.genre)}</span></div>
+      <h1>${esc(i.title)}</h1>
+      <p class="tagline">${esc(i.tagline)}</p>
+      <p class="lead">${esc(i.pitch)}</p>
+      <div class="box" style="max-width:75ch;margin:14px 0"><h4>Was es einzigartig macht</h4>${esc(i.usp)}</div>
+      <div class="kv">
+        <div><span>Kamera</span>${esc(i.camera)}</div><div><span>Spieler</span>${esc(i.players)}</div>
+        <div><span>Session</span>${esc(i.session_length)}</div><div><span>Zielgruppe</span>${esc(i.target_audience)}</div>
+        <div><span>Inspiriert von</span>${esc(arr(i.inspirations).join(', '))}</div><div><span>Monetarisierung</span>${esc(i.monetization)}</div>
+        <div><span>Aufwand</span>ca. ${esc(i.estimated_weeks)} Wochen</div><div><span>Gesamtwertung</span>Ø ${overall(i).toFixed(1)} / 10</div>
+      </div>
+    </div>
+    ${sec('recherche', 'Recherche', `
+      <p class="lead">${esc(r.trend_summary)}</p>
+      <div class="box" style="margin:12px 0"><h4>Marktlücke</h4>${esc(r.market_gap)}</div>
+      ${table(arr(r.competitors), [['name', 'Konkurrenz'], ['note', 'Einschätzung']])}
+      ${arr(r.sources).length ? `<h4 class="muted" style="margin-top:14px">Quellen</h4><ul class="clean">${arr(r.sources).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a></li>`).join('')}</ul>` : ''}`)}
+    ${sec('gameplay', 'Gameplay', `
+      <h4 class="muted">Core Loop</h4>
+      <div class="loop">${arr(g.core_loop).map((s, n, all) => `<div>${esc(s)}</div>${n < all.length - 1 ? '<span class="loop arr">→</span>' : ''}`).join('')}</div>
+      <h4 class="muted" style="margin-top:18px">Mechaniken</h4>
+      ${table(arr(g.mechanics), [['name', 'Mechanik', x => `<b>${esc(x)}</b>`], ['description', 'Beschreibung'], ['priority', 'Prio', x => `<span class="prio prio-${esc(x)}">${esc(x)}</span>`]])}
+      <div class="two" style="margin-top:14px">
+        <div class="box"><h4>Fortschritt</h4>${esc(g.progression)}</div><div class="box"><h4>Wirtschaft</h4>${esc(g.economy)}</div>
+        <div class="box"><h4>Sieg / Niederlage</h4>${esc(g.win_lose)}</div><div class="box"><h4>Schwierigkeit</h4>${esc(g.difficulty)}</div>
+      </div>`)}
+    ${sec('gegner', 'Gegner & KI', table(arr(g.enemies_ai), [['name', 'Gegner', x => `<b>${esc(x)}</b>`], ['behavior', 'Verhalten']]))}
+    ${sec('steuerung', 'Steuerung', `<div class="two">
+      ${['pc', 'gamepad', 'mobile'].filter(k => arr(c[k]).length).map(k => `<div class="box"><h4>${{ pc: 'PC (Maus & Tastatur)', gamepad: 'Gamepad', mobile: 'Handy (Touch)' }[k]}</h4>
+        ${table(arr(c[k]), [['input', 'Eingabe', x => `<code>${esc(x)}</code>`], ['action', 'Aktion']])}</div>`).join('')}</div>`)}
+    ${sec('hud', 'HUD & Menüs', `
+      <p>${esc(h.style)}</p>
+      <div class="hudmock" style="background:${bg}">
+        ${zones.map(z => `<div class="zone z-${z}">${arr(h.elements).filter(e => (e.position || 'center') === z).map(e => `<span class="hudel" title="${esc(e.description)}">${esc(e.name)}</span>`).join('')}</div>`).join('')}
+      </div>
+      <p class="muted" style="font-size:12px">Schematische Vorschau: Position der HUD-Elemente auf dem Bildschirm (Maus drüber = Details).</p>
+      ${table(arr(h.elements), [['name', 'Element', x => `<b>${esc(x)}</b>`], ['position', 'Position', x => `<code>${esc(x)}</code>`], ['description', 'Beschreibung']])}
+      <div class="two" style="margin-top:14px"><div class="box"><h4>Menüs</h4>${ul(h.menus)}</div><div class="box"><h4>Barrierefreiheit</h4>${ul(h.accessibility)}</div></div>`)}
+    ${sec('grafik', 'Licht & Grafik', `
+      <p class="lead">${esc(v.art_style)}</p>
+      ${pal.length ? `<div class="palette">${pal.map(p => `<div style="background:${esc(p)}">${esc(p)}</div>`).join('')}</div>` : ''}
+      <div class="kv" style="margin-top:14px">
+        <div><span>Stimmung</span>${esc(l.mood)}</div><div><span>Tageszeit</span>${esc(l.time_of_day)}</div>
+        <div><span>Renderer</span>${esc(l.renderer)}</div><div><span>Kamera-Gefühl</span>${esc(v.camera_feel)}</div>
+      </div>
+      <div class="two" style="margin-top:14px"><div class="box"><h4>Licht-Techniken</h4>${ul(l.techniques)}</div><div class="box"><h4>Post-Processing</h4>${ul(v.post_processing)}</div></div>`)}
+    ${sec('audio', 'Audio', `<div class="two">
+      <div class="box"><h4>Musik</h4>${esc(a.music)}</div><div class="box"><h4>Atmosphäre</h4>${esc(a.ambience)}</div>
+      <div class="box"><h4>Wichtige Sounds</h4>${ul(a.sfx)}</div><div class="box"><h4>Quellen</h4>${ul(a.sources)}</div></div>`)}
+    ${sec('welt', 'Welt & Level', `
+      <div class="kv"><div><span>Setting</span>${esc(w.setting)}</div><div><span>Struktur</span>${esc(w.structure)}</div></div>
+      <div class="box" style="margin:12px 0"><h4>Story</h4>${esc(w.story)}</div>
+      ${table(arr(w.levels), [['name', 'Level / Bereich', x => `<b>${esc(x)}</b>`], ['description', 'Beschreibung']])}`)}
+    ${sec('technik', 'Technik', `
+      ${table(arr(t.engine_features), [['feature', 'Baustein', x => `<b>${esc(x)}</b>`], ['use', 'Einsatz im Spiel']])}
+      <div class="two" style="margin-top:14px">
+        <div class="box"><h4>Code-Systeme</h4>${ul(t.systems)}</div>
+        <div class="box"><h4>Multiplayer</h4>${esc(t.multiplayer)}<h4 style="margin-top:12px">Performance-Ziele</h4>${ul(Object.entries(t.performance_targets || {}).map(([k, x]) => k.toUpperCase() + ': ' + x))}</div>
+      </div>
+      <div class="box" style="margin-top:14px"><h4>Technische Risiken</h4>${ul(t.risks_technical)}</div>`)}
+    ${sec('assets', 'Assets', table(arr(i.assets), [['type', 'Art'], ['item', 'Was', x => `<b>${esc(x)}</b>`], ['source', 'Quelle'], ['count', 'Anzahl']]))}
+    ${sec('roadmap', 'Roadmap', `
+      <div class="road">${arr(i.roadmap).map((m, n) => `<div title="${esc(m.milestone)}" style="flex:${Number(m.weeks) || 1};background:${roadColors[n % roadColors.length]}"></div>`).join('')}</div>
+      ${arr(i.roadmap).map((m, n) => `<div class="ms"><div><b style="color:${roadColors[n % roadColors.length]}">${esc(m.milestone)}</b><small>${esc(m.weeks)} Wochen · ${Math.round((Number(m.weeks) || 0) / totalWeeks * 100)} %</small></div>${ul(m.goals)}</div>`).join('')}`)}
+    ${sec('risiken', 'Risiken & offene Fragen', `
+      ${table(arr(i.risks), [['risk', 'Risiko', x => `<b>${esc(x)}</b>`], ['mitigation', 'Gegenmaßnahme']])}
+      <div class="box" style="margin-top:14px"><h4>Offene Fragen vor dem Bau</h4>${ul(i.open_questions)}</div>`)}
+    ${sec('review', 'Bewertung (Tech-Review)', `
+      <p class="lead">${esc(i.review?.verdict)}</p>
+      <div class="two"><div class="box"><h4>Stärken</h4>${ul(i.review?.strengths)}</div><div class="box"><h4>Bedenken</h4>${ul(i.review?.concerns)}</div></div>
+      <div class="scores" style="max-width:520px;margin-top:16px">${Object.entries(SCORE_LABELS).map(([k, lab]) => { const s = i.scores?.[k] ?? 0; return `<div class="sc">${lab}<b>${s}</b><div class="m"><i style="width:${s * 10}%"></i></div></div>`; }).join('')}</div>
+      ${arr(i.changes).length ? `<h4 class="muted" style="margin-top:18px">Änderungsverlauf</h4>${table(arr(i.changes), [['date', 'Datum'], ['note', 'Änderung']])}` : ''}`)}
+    `;
+  }
+
+  function sideHTML(i) {
+    const st = statusOf(i);
+    return `
+      <h3>Deine Anpassungen</h3>
+      <p class="hint">Schreib hier, was du ändern willst (Mechaniken, Stil, Plattform …). Wird lokal im Browser gespeichert.</p>
+      <textarea id="notes" placeholder="z. B. Lieber Handy statt PC. Kein Online-Koop, dafür Bot-Begleiter. Grafikstil eher Low-Poly …">${esc(LS.get('notes:' + i.id, ''))}</textarea>
+      <label class="hint">Status
+        <select id="statusSel" style="width:100%;margin-top:4px">${STATUSES.map(s => `<option ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      </label>
+      <button class="btn primary" id="btnBuild">▶ Dieses Spiel bauen<small>Kopiert den Befehl für Claude Code. Claude stellt dann zuerst Fragen.</small></button>
+      <button class="btn second" id="btnRevise">✎ Plan überarbeiten lassen<small>Kopiert einen Befehl, der deine Änderungen in den Plan einarbeitet.</small></button>
+      <button class="btn second" id="btnJson">{ } Plan als JSON kopieren</button>
+      <p class="hint">So geht's: Button klicken → in Claude Code mit <b>Strg+V</b> einfügen → Enter.</p>`;
+  }
+
+  let current = null;
+  function open(id) {
+    const i = IDEAS.find(x => x.id === id); if (!i) return;
+    current = i;
+    const sheet = document.getElementById('sheet');
+    sheet.innerHTML = `<button class="close" id="close" title="Schließen (Esc)">✕</button>
+      <nav class="nav">${SECTIONS.map(([k, l], n) => `<button data-go="${k}" class="${n === 0 ? 'on' : ''}">${l}</button>`).join('')}</nav>
+      <div class="content" id="content">${detailHTML(i)}</div>
+      <aside class="side">${sideHTML(i)}</aside>`;
+    document.getElementById('detail').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    const content = document.getElementById('content');
+    content.addEventListener('scroll', () => {
+      let on = SECTIONS[0][0];
+      for (const [k] of SECTIONS) { const el = document.getElementById('s-' + k); if (el && el.offsetTop - 80 <= content.scrollTop) on = k; }
+      sheet.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === on));
+    });
+    document.getElementById('notes').addEventListener('input', e => LS.set('notes:' + i.id, e.target.value));
+    document.getElementById('statusSel').addEventListener('change', e => { LS.set('status:' + i.id, e.target.value); render(); });
+    document.getElementById('btnBuild').onclick = () => copy(buildCmd(i), 'Bau-Befehl kopiert. In Claude Code einfügen (Strg+V) und Enter drücken.');
+    document.getElementById('btnRevise').onclick = () => {
+      const n = LS.get('notes:' + i.id, '').trim();
+      if (!n) return toast('Schreib zuerst deine Änderungswünsche ins Textfeld.');
+      copy(`/game-planner Überarbeite den Plan "${i.id}" mit diesen Änderungen:\n${n}`, 'Überarbeiten-Befehl kopiert.');
+    };
+    document.getElementById('btnJson').onclick = () => copy(JSON.stringify(i, null, 2), 'JSON kopiert.');
+    document.getElementById('close').onclick = close;
+  }
+  function close() {
+    document.getElementById('detail').classList.remove('open');
+    document.body.style.overflow = '';
+    history.replaceState(null, '', location.pathname + location.search);
+    current = null;
+  }
+  function buildCmd(i) {
+    const n = LS.get('notes:' + i.id, '').trim();
+    return `/build-game ${i.id}` + (n ? `\nMeine Anpassungen zum Plan:\n${n}` : '');
+  }
+  function copy(text, msg) {
+    const done = () => toast(msg);
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+    } else fallback(text, done);
+  }
+  function fallback(text, done) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch { prompt('Kopieren mit Strg+C:', text); }
+    ta.remove();
+  }
+  let tt;
+  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3200); }
+
+  // ---------- Events ----------
+  document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; render(); });
+  document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.p) state.platform = b.dataset.p;
+    if (b.dataset.s) state.status = b.dataset.s;
+    filters(); render();
+  });
+  document.getElementById('filters').addEventListener('change', e => { if (e.target.id === 'sort') { state.sort = e.target.value; render(); } });
+  document.getElementById('grid').addEventListener('click', e => {
+    const s = e.target.closest('[data-star]');
+    if (s) { e.stopPropagation(); const id = s.dataset.star; const v = !LS.get('fav:' + id, false); LS.set('fav:' + id, v);
+      if (v && statusOf({ id, status: 'neu' }) === 'neu') LS.set('status:' + id, 'favorit'); render(); return; }
+    const c = e.target.closest('.card'); if (c) open(c.dataset.id);
+  });
+  document.getElementById('detail').addEventListener('click', e => {
+    if (e.target.id === 'detail') close();
+    const g = e.target.closest('[data-go]');
+    if (g) document.getElementById('s-' + g.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && current) close(); });
+
+  filters(); render();
+  if (location.hash.length > 1) open(decodeURIComponent(location.hash.slice(1)));
+})();
+</script>
+</body>
+</html>

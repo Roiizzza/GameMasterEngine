@@ -1,0 +1,20 @@
+# Vom Setup erzeugt
+tools/godot/
+tools/downloads/
+tools/logs/
+tools/setup-state.json
+
+# Godot
+game/.godot/
+game/addons/terrain_3d/
+game/addons/effekseer/
+game/addons/proton_scatter/
+*.import.tmp
+export/
+*.apk
+*.aab
+
+# System
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

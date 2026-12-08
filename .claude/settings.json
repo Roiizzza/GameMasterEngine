@@ -1,0 +1,22 @@
+{
+  "enableAllProjectMcpServers": true,
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "mcp__godot",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/planner.ps1:*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tools/godot-test.ps1:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf /*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

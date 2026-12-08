@@ -1,0 +1,60 @@
+{
+  "_info": "Liste aller Bausteine. setup.ps1 liest diese Datei. 'auto' = wird automatisch installiert, 'optional' = nur Link/Anleitung.",
+  "engine": {
+    "name": "Godot 4 + Voxel Tools (Zylann-Build)",
+    "repo": "Zylann/godot_voxel",
+    "asset_pattern": "(?i)windows.*editor|editor.*windows|win64.*editor|editor.*win64",
+    "asset_fallback_pattern": "(?i)windows|win64",
+    "note": "Voxel Tools ist ein C++-Modul und steckt fest im Godot-Editor. Darum nutzen wir Zylanns fertigen Godot-Build statt des offiziellen Godot."
+  },
+  "addons": [
+    {
+      "id": "terrain3d",
+      "name": "Terrain3D",
+      "repo": "TokisanGames/Terrain3D",
+      "mode": "auto",
+      "asset_pattern": "(?i)terrain3d.*\\.zip$",
+      "copy_from": "addons/terrain_3d",
+      "copy_to": "game/addons/terrain_3d",
+      "plugin_cfg": "res://addons/terrain_3d/plugin.cfg"
+    },
+    {
+      "id": "effekseer",
+      "name": "Effekseer for Godot 4",
+      "repo": "effekseer/EffekseerForGodot4",
+      "mode": "auto",
+      "asset_pattern": "(?i)\\.zip$",
+      "copy_from": "addons/effekseer",
+      "copy_to": "game/addons/effekseer",
+      "plugin_cfg": "res://addons/effekseer/plugin.cfg"
+    },
+    {
+      "id": "proton_scatter",
+      "name": "ProtonScatter (prozedurale Vegetation/Felsen)",
+      "repo": "HungryProton/scatter",
+      "mode": "auto",
+      "asset_pattern": "(?i)\\.zip$",
+      "use_source_zip_if_no_asset": true,
+      "copy_from": "addons/proton_scatter",
+      "copy_to": "game/addons/proton_scatter",
+      "plugin_cfg": "res://addons/proton_scatter/plugin.cfg"
+    }
+  ],
+  "builtin": [
+    { "id": "jolt", "name": "Jolt Physics (jrouwe/JoltPhysics)", "note": "In Godot 4.4+ eingebaut. Wird in project.godot aktiviert." },
+    { "id": "recast", "name": "Recast Navigation (recastnavigation/recastnavigation)", "note": "Steckt intern in Godots NavigationServer3D. Kein Download noetig." }
+  ],
+  "tools_optional": [
+    { "id": "effekseer_editor", "name": "Effekseer Editor (Effekte erstellen)", "url": "https://effekseer.github.io/en/download.html" },
+    { "id": "material_maker", "name": "Material Maker (prozedurale Texturen, RodZill4/material-maker)", "url": "https://github.com/RodZill4/material-maker/releases" },
+    { "id": "ambientcg", "name": "ambientCG (CC0 PBR-Texturen)", "url": "https://ambientcg.com" },
+    { "id": "polyhaven", "name": "Poly Haven (CC0 HDRIs, Modelle, Texturen)", "url": "https://polyhaven.com" },
+    { "id": "mixamo", "name": "Mixamo (Charakter-Animationen, kostenlos mit Adobe-Konto)", "url": "https://www.mixamo.com" },
+    { "id": "gltfpack", "name": "gltfpack / meshoptimizer (3D-Modelle verkleinern, zeux/meshoptimizer)", "url": "https://github.com/zeux/meshoptimizer/releases" },
+    { "id": "hunyuan3d", "name": "Hunyuan3D-2 (KI: Bild -> 3D-Modell, braucht starke NVIDIA-GPU)", "url": "https://github.com/Tencent/Hunyuan3D-2" },
+    { "id": "blender", "name": "Blender", "url": "https://www.blender.org/download/" }
+  ],
+  "claude": {
+    "mcp_godot": "npx -y @coding-solo/godot-mcp"
+  }
+}
